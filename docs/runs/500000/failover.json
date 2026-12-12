@@ -1,0 +1,12 @@
+{
+  "documents": 500000,
+  "stopped": 2,
+  "replica_node": 3,
+  "queries": 25,
+  "k": 10,
+  "identical_ranked_ids": true,
+  "primary_routes_restored": true,
+  "counts_restored": true,
+  "write_rejected_during_outage": true,
+  "two_node_outage_http": 503
+}

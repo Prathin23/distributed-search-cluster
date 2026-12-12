@@ -1,0 +1,13 @@
+/target/
+/data/
+/results/
+__pycache__/
+*.pyc
+*.log
+*.class
+*.jar
+*.iml
+.idea/
+.vscode/
+.env
+.DS_Store

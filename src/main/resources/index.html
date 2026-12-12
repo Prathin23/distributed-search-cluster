@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distributed Search Cluster</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f8fa;color:#12243b;font:15px system-ui,sans-serif}
+header{background:#11263e;color:white}
+nav,main{width:min(100% - 40px,1040px);margin:auto}
+nav,form,.row,.status{display:flex;align-items:center;gap:12px}
+nav{height:70px;font-size:17px;font-weight:650;letter-spacing:-.3px}
+nav span{margin-left:auto;color:#b9c9de;font:13px monospace}
+main{padding:42px 0}
+h1{font-size:clamp(27px,4vw,36px);letter-spacing:-1.3px;margin:0 0 20px}
+form{padding:7px 7px 7px 19px;background:white;border:1px solid #c2cedc;border-radius:11px;box-shadow:0 3px 9px #15294008}
+form:focus-within{outline:2px solid #4b84ed}
+input,button{font:inherit;border:0}
+input{height:40px;line-height:26px;outline:none;min-width:0;flex:1;font-size:18px;color:inherit}
+button{color:white;background:#2159c9;font-weight:600;padding:13px 26px;border-radius:7px;cursor:pointer}
+button:hover{background:#1344aa}
+button:disabled{opacity:.6}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:30px;margin-top:34px;align-items:start}
+article,aside{border:1px solid #dce3ec;background:white;border-radius:10px}
+aside{padding:20px}
+h2{font-size:17px;margin:0;letter-spacing:-.25px}
+.row{justify-content:space-between}
+.muted,small{color:#526580;font-size:13px}
+#results{margin-top:15px;overflow:hidden}
+.hit{padding:17px 21px}
+.hit+.hit,.route{border-top:1px solid #e6ebf2}
+strong{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+code{font:13px ui-monospace,monospace;color:#566885}
+.meta{margin-top:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.meta span{padding:3px 7px;border-radius:4px;color:#2456a9;background:#edf3ff;font-size:12px;font-weight:600}
+.route{padding:17px 0}
+.route:last-child{padding-bottom:0}
+.route b{font-weight:600}
+.status{margin:8px 0 15px;color:#516580;font-size:13px}
+.pill{background:#e1f5ee;color:#11604f;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:650}
+.fallback{background:#fff0d5;color:#884300}
+.route small{display:block;margin-top:7px}
+#link{color:#2256ba;font-size:13px;display:inline-block;margin:18px 2px}
+@media(max-width:750px){.layout{grid-template-columns:1fr;gap:16px}aside{grid-row:1}nav span{display:none}main{padding:25px 0}button{padding:12px 15px}.hit{padding:14px}.route{padding:10px 0}}
+</style>
+</head>
+<body>
+<header><nav>
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none">
+<path d="M2 21 16 28 30 21M2 15 16 22 30 15" stroke="#74b9ff" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M2 9 16 2 30 9 16 16Z" fill="#a1d8ff"/>
+</svg>
+Distributed Search Cluster <span>Apache Lucene &nbsp;/&nbsp; Java 21</span>
+</nav></header>
+<main>
+<h1>Search the cluster</h1>
+<form>
+<svg width="22" height="22" viewBox="0 0 24 24" stroke="#506987" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
+<input id="q" aria-label="Search query" maxlength="256" required value="search" placeholder="Enter keywords">
+<button>Search</button>
+</form>
+<div class="layout">
+<section aria-live="polite">
+<div class="row"><h2 id="summary">Results</h2><small id="timing"></small></div>
+<article id="results"></article>
+<a id="link" hidden>View JSON response ↗</a>
+</section>
+<aside><h2>Shard routing</h2><div class="status" id="status"></div><div id="routes"></div></aside>
+</div>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+function add(parent, tag, value, style = '') {
+  const el = document.createElement(tag);
+  el.textContent = value;
+  el.className = style;
+  parent.append(el);
+  return el;
+}
+async function search(event) {
+  event?.preventDefault();
+  const q = $('#q').value.trim();
+  if (!q) return;
+  const endpoint = '/search?' + new URLSearchParams({q, k: 10});
+  $('button').disabled = true;
+  $('#summary').textContent = 'Searching…';
+  $('#timing').textContent = '';
+  $('#status').textContent = 'Waiting for shards';
+  $('#routes').replaceChildren();
+  $('#results').replaceChildren();
+  $('#link').href = endpoint;
+  $('#link').hidden = false;
+  try {
+    const start = performance.now();
+    const response = await fetch(endpoint);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    $('#timing').textContent = (performance.now() - start).toFixed(1) + ' ms round trip';
+    $('#summary').textContent = data.hits.length + (data.hits.length === 1 ? ' result shown' : ' results shown');
+    $('#status').textContent = data.routes.some(r => r.replica) ? 'Replica serving traffic' : 'All primaries responded';
+    for (const r of data.routes) {
+      const card = add($('#routes'), 'div', '', 'route');
+      const row = add(card, 'div', '', 'row');
+      add(row, 'b', 'Shard ' + r.shard + ' → Node ' + r.node);
+      add(row, 'span', r.replica ? 'Replica' : 'Primary', r.replica ? 'pill fallback' : 'pill');
+      add(card, 'small', r.candidates + (r.candidates === 1 ? ' candidate' : ' candidates'));
+    }
+    for (const hit of data.hits) {
+      const item = add($('#results'), 'div', '', 'hit');
+      add(item, 'strong', hit.title);
+      const meta = add(item, 'div', '', 'meta');
+      add(meta, 'span', hit.source);
+      add(meta, 'code', hit.id);
+      add(meta, 'small', 'BM25 ' + hit.score.toFixed(3));
+    }
+    if (!data.hits.length) add($('#results'), 'div', 'No matches. Try another query or load the example documents.', 'hit');
+    history.replaceState(null, '', '?' + new URLSearchParams({q}));
+  } catch (error) {
+    $('#summary').textContent = 'Search unavailable';
+    $('#status').textContent = 'Could not reach every shard';
+    add($('#results'), 'div', error.message, 'hit');
+  } finally {
+    $('button').disabled = false;
+  }
+}
+$('form').addEventListener('submit', search);
+$('#q').value = new URLSearchParams(location.search).get('q') || 'search';
+search();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+name: Cluster checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: mvn -B -ntp verify
+      - run: python scripts/local_run.py
+      - run: docker compose config --quiet
+      - run: docker compose up --build -d --wait
+      - run: python scripts/load.py
+      - run: python scripts/failover.py --demo
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

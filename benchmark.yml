@@ -1,0 +1,39 @@
+name: Docker benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: Number of documents
+        required: true
+        default: '100000'
+        type: choice
+        options:
+          - '100000'
+          - '500000'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: docker compose up --build -d --wait
+      - name: Load both datasets
+        env:
+          DOCUMENTS: ${{ inputs.count }}
+        run: python scripts/load.py --count "$DOCUMENTS"
+      - run: python scripts/benchmark.py --clients 8 --requests 1000 --out results/benchmark.json
+      - run: python scripts/failover.py --out results/failover.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker-results-${{ inputs.count }}
+          path: results/*.json
+          if-no-files-found: error
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

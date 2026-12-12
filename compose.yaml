@@ -1,0 +1,36 @@
+name: distributed-search-cluster
+
+x-common: &node
+  build: .
+  stop_grace_period: 20s
+
+x-peers: &peers
+  PEERS: http://node1:8080,http://node2:8080,http://node3:8080
+
+services:
+  node1:
+    <<: *node
+    environment:
+      <<: *peers
+      NODE_ID: "1"
+    ports: ["127.0.0.1:8081:8080"]
+    volumes: ["index1:/index"]
+  node2:
+    <<: *node
+    environment:
+      <<: *peers
+      NODE_ID: "2"
+    ports: ["127.0.0.1:8082:8080"]
+    volumes: ["index2:/index"]
+  node3:
+    <<: *node
+    environment:
+      <<: *peers
+      NODE_ID: "3"
+    ports: ["127.0.0.1:8083:8080"]
+    volumes: ["index3:/index"]
+
+volumes:
+  index1:
+  index2:
+  index3:

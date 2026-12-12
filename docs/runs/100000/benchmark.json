@@ -1,0 +1,23 @@
+{
+  "documents": 100000,
+  "primary_counts": {
+    "1": 33410,
+    "2": 32892,
+    "3": 33698
+  },
+  "physical_copies": 200000,
+  "clients": 8,
+  "warmup": 100,
+  "requests": 1000,
+  "k": 10,
+  "successful": 1000,
+  "errors": {},
+  "query_count": 25,
+  "successful_per_second": 164.5,
+  "latency_ms": {
+    "mean": 48.423,
+    "p50": 47.816,
+    "p95": 58.85,
+    "p99": 91.807
+  }
+}
