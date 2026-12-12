@@ -1,0 +1,11 @@
+[
+  {"id":"demo:1","title":"How Lucene finds a word","body":"An inverted index maps a search term to a list of matching documents.","source":"guide"},
+  {"id":"demo:2","title":"Consistent hashing","body":"A search node owns many tokens on the ring. Document IDs select an index shard.","source":"guide"},
+  {"id":"demo:3","title":"Replica placement","body":"A second node holds a copy of a primary index so search can continue during an outage.","source":"guide"},
+  {"id":"demo:4","title":"Ranking with BM25","body":"The search engine uses term frequency, rarity and document length to score a hit.","source":"guide"},
+  {"id":"demo:5","title":"Testing a replica","body":"Stop the second node, run a search and check which replica served the missing shard.","source":"lab"},
+  {"id":"demo:6","title":"Refreshing an index","body":"A Lucene search reader can see new documents after a refresh.","source":"guide"},
+  {"id":"demo:7","title":"Merging ranked results","body":"Select the highest scoring search hits across shards and break ties by document ID.","source":"guide"},
+  {"id":"demo:8","title":"Measuring search latency","body":"Track end to end response times and compare the mean to the 95th percentile.","source":"lab"},
+  {"id":"demo:9","title":"Durable writes","body":"Commit both the primary and replica index before acknowledging a batch.","source":"guide"}
+]
